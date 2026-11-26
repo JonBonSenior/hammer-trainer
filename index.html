@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hammer Trainer</title>
+<style>
+:root{
+  --bg:#0d1015;--panel:#161a21;--panel2:#1e232c;--line:#2a313c;--text:#e9edf2;--dim:#8b95a4;
+  --accent:#ff5a1f;--good:#3fcf8e;--bad:#ff4d5e;
+  --z1:#7d8590;--z2:#3b8eea;--z3:#3fcf8e;--z4:#f5c518;--z5:#ff8a1f;--z6:#ff4d5e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#3d4654}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.on{background:#2b3240;border-color:var(--accent)}
+input,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+textarea{width:100%;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.06em;margin-right:auto}
+.logo span{color:var(--accent)}
+.dev{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad);display:inline-block}
+.dot.ok{background:var(--good)}.dot.wait{background:var(--z4)}
+.ftp{display:flex;align-items:center;gap:6px;color:var(--dim)}
+.ftp input{width:72px;text-align:center}
+main{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+.ride{display:flex;flex-direction:column;padding:16px;gap:12px;min-width:0;min-height:0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.m{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.m .l{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.m .v{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.m .v small{font-size:14px;color:var(--dim);font-weight:500;margin-left:2px}
+.m.big .v{font-size:46px}
+.interval{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;flex-wrap:wrap}
+.interval b{font-variant-numeric:tabular-nums}
+.interval .next{color:var(--dim);margin-left:auto}
+.msg{color:var(--z4)}
+.chartwrap{flex:1;min-height:220px;background:var(--panel);border:1px solid var(--line);border-radius:12px;position:relative}
+canvas#chart{position:absolute;inset:0;width:100%;height:100%}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls .sep{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.adj{display:flex;align-items:center;gap:6px}
+.adj .val{min-width:86px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;background:none;padding:12px;color:var(--dim)}
+.tabs button.on{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.pane{flex:1;overflow:auto;padding:12px;display:none}
+.pane.on{display:block}
+.wo{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer}
+.wo:hover{border-color:#3d4654}
+.wo.sel{border-color:var(--accent)}
+.wo .t{display:flex;justify-content:space-between;font-weight:600}
+.wo .s{color:var(--dim);font-size:12px}
+.wo canvas{width:100%;height:36px;display:block;margin-top:6px}
+.wo .del{float:right;padding:0 6px;border:0;background:none;color:var(--dim)}
+.help{color:var(--dim);font-size:12px}
+.help code{color:var(--text)}
+.row{display:flex;gap:8px;margin:8px 0}
+.row input{flex:1}
+.hist{border-bottom:1px solid var(--line);padding:8px 0;font-size:13px}
+.hist .s{color:var(--dim)}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(480px,100%)}
+.card h2{margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stats div{background:var(--panel2);border-radius:8px;padding:8px}
+.stats .l{color:var(--dim);font-size:11px;text-transform:uppercase}
+.stats .v{font-size:20px;font-weight:700}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+.warn{background:#3a1c1c;border-bottom:1px solid #5a2a2a;padding:8px 16px;display:none}
+@media (max-width:1000px){
+  html,body{height:auto}
+  main{display:block}
+  .chartwrap{flex:none;height:260px}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  .pane{overflow:visible}
+}
+@media (max-width:600px){
+  header{padding:10px 12px;gap:8px}
+  .ride{padding:12px;gap:10px}
+  .metrics{grid-template-columns:repeat(3,1fr);gap:8px}
+  .m{padding:8px 10px}
+  .m .v{font-size:24px}
+  .m.big .v{font-size:32px}
+  .m .v small{font-size:11px}
+  .interval{font-size:13px;gap:6px 12px}
+  .interval .next{margin-left:0}
+  .chartwrap{height:220px}
+  .controls button{padding:8px 11px}
+  .controls .sep{display:none}
+}
+</style>
+</head>
+<body>
+<div class="warn" id="btwarn">Web Bluetooth isn't available in this browser. Use Chrome or Edge on Mac/Windows/Android (or Bluefy on iPhone). Demo mode still works.</div>
+<header>
+  <div class="logo">HAMMER<span>//</span>TRAIN</div>
+  <div class="dev"><span class="dot" id="tDot"></span><button id="tBtn">Connect trainer</button></div>
+  <div class="dev"><span class="dot" id="hDot"></span><button id="hBtn">Connect HR</button></div>
+  <button id="demoBtn" title="Simulated trainer for trying the app without hardware">Demo</button>
+  <label class="ftp">FTP <input id="ftp" type="number" min="50" max="600"> W</label>
+</header>
+<main>
+  <section class="ride">
+    <div class="metrics">
+      <div class="m big"><div class="l">Power 3s</div><div class="v" id="mPow">–</div></div>
+      <div class="m big"><div class="l">Target</div><div class="v" id="mTgt">–</div></div>
+      <div class="m"><div class="l">Cadence</div><div class="v" id="mCad">–</div></div>
+      <div class="m"><div class="l">Heart rate</div><div class="v" id="mHr">–</div></div>
+      <div class="m"><div class="l">Interval left</div><div class="v" id="mInt">–</div></div>
+      <div class="m"><div class="l">Elapsed</div><div class="v" id="mEl">0:00</div></div>
+    </div>
+    <div class="interval">
+      <span id="woName"><b>Free ride</b></span>
+      <span id="curInt"></span>
+      <span class="msg" id="msg"></span>
+      <span class="next" id="nextInt"></span>
+    </div>
+    <div class="chartwrap"><canvas id="chart"></canvas></div>
+    <div class="controls">
+      <button class="primary" id="startBtn">Start</button>
+      <button id="endBtn" disabled>End ride</button>
+      <button id="skipBtn" disabled>Skip interval</button>
+      <span class="sep"></span>
+      <div class="seg"><button id="ergBtn" class="on">ERG</button><button id="simBtn">Slope</button></div>
+      <div class="adj">
+        <button id="minus" title="Shift-click for bigger steps">−</button>
+        <div class="val" id="adjVal">100%</div>
+        <button id="plus" title="Shift-click for bigger steps">+</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="tabs">
+      <button class="on" data-tab="lib">Workouts</button>
+      <button data-tab="build">Builder</button>
+      <button data-tab="hist">History</button>
+      <button data-tab="log">Log</button>
+    </div>
+    <div class="pane on" id="pane-lib"><div id="lib"></div></div>
+    <div class="pane" id="pane-build">
+      <div class="row"><input id="bName" placeholder="Workout name"></div>
+      <textarea id="bText" rows="8" placeholder="10m 45-70, 3x(10m 92, 5m 55), 10m 50"></textarea>
+      <canvas id="bPrev" style="width:100%;height:60px;margin-top:8px;background:var(--panel);border-radius:8px"></canvas>
+      <div class="help" id="bInfo"></div>
+      <div class="row"><button class="primary" id="bSave">Save workout</button></div>
+      <div class="help">
+        <p><b>Syntax</b> — segments separated by commas or new lines. Intensity is % of FTP.</p>
+        <p><code>10m 60</code> 10 min at 60%<br>
+        <code>5m 50-75</code> ramp 50% → 75%<br>
+        <code>1m30s 120</code> or <code>90s 120</code><br>
+        <code>4x(3m 110, 3m 50)</code> repeats (can be nested)</p>
+      </div>
+    </div>
+    <div class="pane" id="pane-hist"><div id="hist"></div></div>
+    <div class="pane" id="pane-log">
+      <div class="row"><button id="logCopy">Copy log</button><button id="logTest">Test ERG (150 W)</button></div>
+      <pre id="log" style="font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:0;color:var(--dim)"></pre>
+    </div>
+  </aside>
+</main>
+
+<div class="modal" id="sumModal">
+  <div class="card">
+    <h2 id="sumTitle">Ride complete</h2>
+    <div class="stats" id="sumStats"></div>
+    <div id="sumFtp"></div>
+    <div class="row">
+      <button class="primary" id="sumTcx">Download .tcx</button>
+      <button id="sumClose">Done</button>
+    </div>
+    <div class="help">Upload the .tcx to Strava, Garmin Connect, TrainingPeaks or intervals.icu.</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ht_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('ht_' + k, JSON.stringify(v)); } catch {} },
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+function toast(t, ms = 3000) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), ms); }
+
+// ---------- Zones ----------
+const ZONES = [[55, '--z1'], [75, '--z2'], [90, '--z3'], [105, '--z4'], [120, '--z5'], [1e9, '--z6']];
+const css = getComputedStyle(document.documentElement);
+const zoneColor = pct => css.getPropertyValue(ZONES.find(z => pct < z[0])[1]).trim();
+
+// ---------- Workout parsing ----------
+function parseDur(s) {
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(parseFloat(s) * 60);
+  const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+  if (!m || !(m[1] || m[2] || m[3])) return null;
+  return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+}
+function parseWorkout(text) {
+  let s = text.replace(/#.*$/gm, '');
+  const rep = /(\d+)\s*x\s*\(([^()]*)\)/i;
+  let guard = 0;
+  while (rep.test(s) && guard++ < 100) s = s.replace(rep, (_, n, body) => Array(+n).fill(body).join(','));
+  const segs = [];
+  for (const tok of s.split(/[,\n;]+/).map(t => t.trim()).filter(Boolean)) {
+    const m = tok.match(/^(\S+)\s+(\d+(?:\.\d+)?)\s*%?(?:\s*-\s*(\d+(?:\.\d+)?)\s*%?)?$/);
+    if (!m) throw new Error('Can\'t read "' + tok + '"');
+    const dur = parseDur(m[1]);
+    if (!dur) throw new Error('Bad duration in "' + tok + '"');
+    const from = +m[2], to = m[3] != null ? +m[3] : from;
+    segs.push({ dur, from, to });
+  }
+  if (!segs.length) throw new Error('Empty workout');
+  let t = 0;
+  for (const g of segs) { g.start = t; t += g.dur; }
+  return { segs, total: t };
+}
+function workoutStats(w) {
+  let sum4 = 0;
+  for (const g of w.segs) for (let i = 0; i < g.dur; i++) { const p = (g.from + (g.to - g.from) * i / g.dur) / 100; sum4 += p ** 4; }
+  const np = (sum4 / w.total) ** 0.25;
+  return { if: np, tss: Math.round(w.total / 3600 * np * np * 100) };
+}
+function rampTestText() {
+  const steps = []; for (let i = 0; i < 30; i++) steps.push('1m ' + (45 + i * 6));
+  return '5m 40-50, ' + steps.join(', ');
+}
+const BUILTIN = [
+  { name: 'Recovery Spin', text: '30m 50' },
+  { name: 'Endurance 60', text: '10m 45-65, 40m 68, 10m 65-45' },
+  { name: 'Sweet Spot 3×12', text: '10m 45-70, 3x(12m 90, 5m 55), 8m 50' },
+  { name: 'Threshold 2×20', text: '12m 45-75, 2x(20m 97, 8m 55), 10m 50' },
+  { name: 'Over-Unders', text: '12m 45-75, 3x(3x(2m 95, 1m 106), 5m 55), 8m 50' },
+  { name: 'VO2 Max 5×4', text: '12m 45-75, 3m 85, 3m 55, 5x(4m 115, 4m 50), 8m 50' },
+  { name: '30/30s', text: '12m 45-75, 2x(10x(30s 130, 30s 50), 5m 50), 8m 50' },
+  { name: 'Ramp Test (FTP)', text: rampTestText(), ramp: true },
+];
+
+// ---------- State ----------
+const S = {
+  ftp: store.get('ftp', 200),
+  mode: 'erg',          // erg | sim
+  intensity: 100,       // % applied to workout targets
+  freeW: store.get('freeW', 150),
+  slope: 0,
+  workout: null,        // {name, segs, total, ramp}
+  wDone: false,
+  status: 'idle',       // idle | running | paused
+  elapsed: 0,           // ride seconds (moving)
+  wTime: 0,             // position in workout
+  samples: [],
+  live: { power: 0, cad: 0, hr: 0, speed: 0, ts: 0, hrTs: 0 },
+  pbuf: [],
+  idleSecs: 0,
+  lastKey: null,
+};
+let trainer = null, hrm = null;
+
+// ---------- Diagnostics log ----------
+const LOG = [];
+function dbg(msg) {
+  LOG.push(new Date().toTimeString().slice(0, 8) + '  ' + msg);
+  if (LOG.length > 300) LOG.shift();
+  const el = $('#log'); if (el) el.textContent = LOG.slice().reverse().join('\n');
+}
+const OPS = { 0x00: 'Request control', 0x01: 'Reset', 0x05: 'Set target power', 0x07: 'Start/resume', 0x08: 'Stop/pause', 0x11: 'Set simulation' };
+const RESULTS = { 1: 'OK', 2: 'NOT SUPPORTED', 3: 'INVALID PARAMETER', 4: 'FAILED', 5: 'CONTROL NOT PERMITTED' };
+const STATUS = { 0x01: 'reset', 0x02: 'stopped/paused by user', 0x03: 'stopped by safety key', 0x04: 'started/resumed by user',
+  0x08: 'target power changed', 0x12: 'simulation params changed', 0xff: 'CONTROL LOST' };
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(' ');
+
+// ---------- FTMS / CPS trainer over Web Bluetooth ----------
+const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CTRL = 0x2ad9, CPS = 0x1818, CP_MEAS = 0x2a63, HRS = 0x180d, HR_MEAS = 0x2a37;
+
+class BleTrainer {
+  constructor(onData, onStatus) { this.onData = onData; this.onStatus = onStatus; this.queue = Promise.resolve(); this.userClosed = false; }
+  get name() { return this.device?.name || 'Trainer'; }
+  async connect() {
+    this.device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [FTMS] }, { services: [CPS] }, { namePrefix: 'Saris' }, { namePrefix: 'CycleOps' }, { namePrefix: 'Hammer' }],
+      optionalServices: [FTMS, CPS, HRS],
+    });
+    this.device.addEventListener('gattserverdisconnected', () => this._lost());
+    await this._setup();
+  }
+  async _setup() {
+    this.onStatus('wait', 'Connecting…');
+    const server = await this.device.gatt.connect();
+    this.ctrl = null; this.canControl = false;
+    try {
+      const svc = await server.getPrimaryService(FTMS);
+      dbg('Connected to ' + this.name + ', FTMS service found');
+      try {
+        const f = await (await svc.getCharacteristic(0x2acc)).readValue();
+        const tf = f.getUint32(4, true);
+        dbg(`Trainer says: ERG/power target ${tf & 8 ? 'supported' : 'NOT supported'}, simulation ${tf & 0x2000 ? 'supported' : 'NOT supported'} (features ${hex(new Uint8Array(f.buffer))})`);
+      } catch (e) { dbg('Could not read feature list: ' + e.message); }
+      try {
+        const st = await svc.getCharacteristic(0x2ada);
+        st.addEventListener('characteristicvaluechanged', e => {
+          const v = e.target.value, op = v.getUint8(0);
+          let extra = op === 0x08 && v.byteLength >= 3 ? ' → ' + v.getInt16(1, true) + ' W' : '';
+          dbg('Trainer status: ' + (STATUS[op] || 'op 0x' + op.toString(16)) + extra);
+        });
+        await st.startNotifications();
+      } catch {}
+      const data = await svc.getCharacteristic(BIKE_DATA);
+      data.addEventListener('characteristicvaluechanged', e => this.onData(parseBikeData(e.target.value)));
+      await data.startNotifications();
+      this.ctrl = await svc.getCharacteristic(CTRL);
+      this.ctrl.addEventListener('characteristicvaluechanged', e => this._onCtrl(e.target.value));
+      await this.ctrl.startNotifications();
+      await this._cmd([0x00]);              // request control
+      await this._cmd([0x07]);              // start / resume
+      this.canControl = true;
+      this.onStatus('ok', this.name + ' (FTMS)');
+    } catch (err) {
+      console.warn('FTMS unavailable, falling back to power meter only', err);
+      dbg('FTMS setup failed: ' + err.message + ' — falling back to power only (no ERG)');
+      const svc = await server.getPrimaryService(CPS);
+      const meas = await svc.getCharacteristic(CP_MEAS);
+      this._crank = null;
+      meas.addEventListener('characteristicvaluechanged', e => this.onData(this._parseCps(e.target.value)));
+      await meas.startNotifications();
+      this.onStatus('wait', this.name + ' (power only — no control)');
+    }
+    // Some trainers also expose heart rate
+    try {
+      const h = await server.getPrimaryService(HRS);
+      const c = await h.getCharacteristic(HR_MEAS);
+      c.addEventListener('characteristicvaluechanged', e => this.onData({ hr: parseHr(e.target.value) }));
+      await c.startNotifications();
+    } catch {}
+  }
+  async _lost() {
+    if (this.userClosed) return;
+    this.onStatus('bad', 'Disconnected — reconnecting…');
+    for (let i = 0; i < 10 && !this.userClosed; i++) {
+      await new Promise(r => setTimeout(r, 2000));
+      try { await this._setup(); S.lastKey = null; toast('Trainer reconnected'); return; } catch (e) { console.warn(e); }
+    }
+    this.onStatus('bad', 'Disconnected');
+  }
+  disconnect() { this.userClosed = true; this.device?.gatt.disconnect(); }
+  _cmd(bytes) {
+    const run = () => this._write(bytes);
+    this.queue = this.queue.then(run, run);
+    return this.queue;
+  }
+  async _write(bytes, retried) {
+    if (!this.ctrl) return;
+    const buf = new Uint8Array(bytes);
+    const name = OPS[bytes[0]] || 'op 0x' + bytes[0].toString(16);
+    const detail = bytes[0] === 0x05 ? ' ' + (bytes[1] | bytes[2] << 8) + ' W'
+      : bytes[0] === 0x11 ? ' grade ' + (((bytes[3] | bytes[4] << 8) << 16 >> 16) / 100) + '%' : '';
+    dbg('→ ' + name + detail + '  [' + hex(buf) + ']');
+    const resp = new Promise(res => { this._pending = res; setTimeout(() => res(null), 2500); });
+    try {
+      await (this.ctrl.writeValueWithResponse ? this.ctrl.writeValueWithResponse(buf) : this.ctrl.writeValue(buf));
+    } catch (e) { dbg('✗ ' + name + ' write failed: ' + e.message); this._pending = null; return null; }
+    const result = await resp;
+    dbg('← ' + name + ': ' + (result == null ? 'NO REPLY (timeout)' : RESULTS[result] || 'code ' + result));
+    // 0x05 = control not permitted: take control again and retry once
+    if (result === 0x05 && bytes[0] !== 0x00 && !retried) { await this._write([0x00], true); return this._write(bytes, true); }
+    if (result != null && result !== 0x01) console.warn('FTMS op', bytes[0].toString(16), 'result', result);
+    return result;
+  }
+  _onCtrl(v) {
+    if (v.getUint8(0) === 0x80 && this._pending) { const r = v.getUint8(2); this._pending(r); this._pending = null; }
+  }
+  setPower(w) { w = clamp(Math.round(w), 0, 2000); return this._cmd([0x05, w & 255, (w >> 8) & 255]); }
+  setSlope(pct) {
+    const g = Math.round(pct * 100) & 0xffff;
+    // wind 0 m/s, grade 0.01%, Crr 0.004, CdA 0.51
+    return this._cmd([0x11, 0, 0, g & 255, g >> 8, 40, 51]);
+  }
+  _parseCps(v) {
+    const flags = v.getUint16(0, true); let o = 2;
+    const out = { power: v.getInt16(o, true) }; o += 2;
+    if (flags & 1) o += 1; if (flags & 4) o += 2; if (flags & 16) o += 6;
+    if (flags & 32) {
+      const revs = v.getUint16(o, true), t = v.getUint16(o + 2, true);
+      if (this._crank) {
+        const dr = (revs - this._crank.revs + 65536) % 65536, dt = ((t - this._crank.t + 65536) % 65536) / 1024;
+        if (dt > 0) out.cad = dr / dt * 60; else if (Date.now() - this._crank.at > 3000) out.cad = 0;
+      }
+      if (!this._crank || revs !== this._crank.revs) this._crank = { revs, t, at: Date.now() };
+    }
+    return out;
+  }
+}
+
+function parseBikeData(v) {
+  const f = v.getUint16(0, true); let o = 2; const out = {};
+  if (!(f & 1)) { out.speed = v.getUint16(o, true) / 100; o += 2; }   // bit0 inverted: speed present when 0
+  if (f & 2) o += 2;
+  if (f & 4) { out.cad = v.getUint16(o, true) / 2; o += 2; }
+  if (f & 8) o += 2;
+  if (f & 16) o += 3;
+  if (f & 32) o += 2;
+  if (f & 64) { out.power = v.getInt16(o, true); o += 2; }
+  if (f & 128) o += 2;
+  if (f & 256) o += 5;
+  if (f & 512) { const hr = v.getUint8(o); if (hr) out.hr = hr; o += 1; }
+  return out;
+}
+const parseHr = v => (v.getUint8(0) & 1) ? v.getUint16(1, true) : v.getUint8(1);
+
+class BleHr {
+  constructor(onHr, onStatus) { this.onHr = onHr; this.onStatus = onStatus; }
+  async connect() {
+    this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [HRS] }] });
+    this.device.addEventListener('gattserverdisconnected', () => this.onStatus('bad', 'HR lost'));
+    this.onStatus('wait', 'Connecting…');
+    const c = await (await (await this.device.gatt.connect()).getPrimaryService(HRS)).getCharacteristic(HR_MEAS);
+    c.addEventListener('characteristicvaluechanged', e => this.onHr(parseHr(e.target.value)));
+    await c.startNotifications();
+    this.onStatus('ok', this.device.name || 'HR');
+  }
+  disconnect() { this.device?.gatt.disconnect(); }
+}
+
+// Simulated trainer so the app can be tried without hardware
+class DemoTrainer {
+  constructor(onData, onStatus) { this.onData = onData; this.onStatus = onStatus; this.canControl = true; this.p = 0; this.cad = 88; this.hr = 70; this.target = { erg: 0 }; }
+  get name() { return 'Demo trainer'; }
+  async connect() {
+    this.onStatus('ok', 'Demo trainer');
+    this.h = setInterval(() => {
+      const want = this.target.erg != null ? this.target.erg : 110 + this.target.slope * 28;
+      this.p += (want - this.p) * 0.45 + (Math.random() - 0.5) * 16;
+      this.cad = clamp(this.cad + (Math.random() - 0.5) * 3 + (90 - this.cad) * 0.1, 70, 110);
+      this.hr += ((60 + this.p * 0.42) - this.hr) * 0.04;
+      const power = Math.max(0, Math.round(this.p));
+      this.onData({ power, cad: this.cad, speed: 3.6 * Math.cbrt(power / 0.2), hr: Math.round(this.hr) });
+    }, 1000);
+  }
+  disconnect() { clearInterval(this.h); }
+  setPower(w) { this.target = { erg: w }; }
+  setSlope(s) { this.target = { slope: s }; }
+}
+
+// ---------- Live data ----------
+function onTrainerData(d) {
+  const L = S.live, now = Date.now();
+  if (d.power != null) { L.power = d.power; L.ts = now; S.pbuf.push([now, d.power]); }
+  if (d.cad != null) L.cad = d.cad;
+  if (d.speed != null) L.speed = d.speed;
+  if (d.hr != null && (!hrm || now - L.hrTs > 5000)) L.hr = d.hr;
+  renderLive();
+}
+function onHr(bpm) { S.live.hr = bpm; S.live.hrTs = Date.now(); renderLive(); }
+function power3s() {
+  const cut = Date.now() - 3000;
+  S.pbuf = S.pbuf.filter(x => x[0] >= cut);
+  if (!S.pbuf.length) return 0;
+  return S.pbuf.reduce((a, x) => a + x[1], 0) / S.pbuf.length;
+}
+function stale() { return Date.now() - S.live.ts > 3000; }
+
+// ---------- Targets ----------
+function segAt(t) { return S.workout?.segs.find(g => t >= g.start && t < g.start + g.dur) || null; }
+function targetPct(t) {
+  const g = segAt(t); if (!g) return null;
+  return g.from + (g.to - g.from) * (t - g.start) / g.dur;
+}
+function inWorkout() { return S.workout && !S.wDone; }
+function targetW() {
+  if (inWorkout()) { const p = targetPct(S.wTime); if (p != null) return Math.round(S.ftp * p / 100 * S.intensity / 100); }
+  return S.freeW;
+}
+function pushTarget() {
+  if (!trainer?.canControl) return;
+  let key, fn;
+  if (S.status !== 'running') { key = 'sim:0'; fn = () => trainer.setSlope(0); }   // easy spin when not riding
+  else if (S.mode === 'erg') { const w = targetW(); key = 'erg:' + w; fn = () => trainer.setPower(w); }
+  else { key = 'sim:' + S.slope; fn = () => trainer.setSlope(S.slope); }
+  // re-send ERG every 15 s in case the trainer drops the target
+  const resend = S.status === 'running' && key === S.lastKey && Date.now() - (S.lastSentAt || 0) > 15000;
+  if (key !== S.lastKey || resend) { S.lastKey = key; S.lastSentAt = Date.now(); fn(); }
+}
+
+// ---------- Ride loop ----------
+let wakeLock = null;
+async function startRide() {
+  if (S.status === 'idle') { S.elapsed = 0; S.wTime = 0; S.samples = []; S.wDone = false; S.intensity = 100; }
+  S.status = 'running'; S.idleSecs = 0;
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  syncButtons(); pushTarget(); renderAll();
+}
+function pauseRide() { S.status = 'paused'; syncButtons(); pushTarget(); renderAll(); }
+function endRide() {
+  if (S.status === 'idle') return;
+  S.status = 'idle'; wakeLock?.release?.(); wakeLock = null;
+  syncButtons(); pushTarget();
+  if (S.samples.length > 10) showSummary(); else toast('Ride too short to save');
+  renderAll();
+}
+function skipInterval() {
+  const g = inWorkout() && segAt(S.wTime); if (!g) return;
+  S.wTime = g.start + g.dur;
+  if (S.wTime >= S.workout.total) finishWorkout();
+  pushTarget(); renderAll();
+}
+function finishWorkout() {
+  S.wDone = true; S.freeW = Math.round(S.ftp * 0.5);
+  toast('Workout complete! Free riding — press End ride when done.', 6000);
+}
+function tick() {
+  if (S.status !== 'running') return;
+  const p = stale() ? 0 : S.live.power, c = stale() ? 0 : S.live.cad;
+  S.idleSecs = (p < 5 && c < 5) ? S.idleSecs + 1 : 0;
+  if (S.idleSecs >= 3) { renderAll(); return; }            // auto-pause while not pedalling
+  S.samples.push({ ts: Date.now(), t: S.elapsed, w: inWorkout() ? S.wTime : null, p, c,
+    hr: S.live.hr || 0, spd: stale() ? 0 : S.live.speed, tgt: S.mode === 'erg' ? targetW() : null });
+  S.elapsed++;
+  if (inWorkout()) { S.wTime++; if (S.wTime >= S.workout.total) finishWorkout(); }
+  pushTarget(); renderAll();
+}
+setInterval(tick, 1000);
+
+// ---------- Rendering ----------
+function renderLive() {
+  const p = stale() ? 0 : power3s();
+  const el = $('#mPow');
+  el.innerHTML = trainer ? Math.round(p) + '<small>W</small>' : '–';
+  el.style.color = trainer && p > 0 ? zoneColor(p / S.ftp * 100) : '';
+  $('#mCad').innerHTML = trainer && !stale() ? Math.round(S.live.cad) + '<small>rpm</small>' : '–';
+  $('#mHr').innerHTML = S.live.hr ? S.live.hr + '<small>bpm</small>' : '–';
+}
+function renderAll() {
+  renderLive();
+  const tgt = $('#mTgt');
+  if (S.mode === 'erg') { const w = targetW(); tgt.innerHTML = w + '<small>W</small>'; tgt.style.color = zoneColor(w / S.ftp * 100); }
+  else { tgt.innerHTML = S.slope.toFixed(1) + '<small>%</small>'; tgt.style.color = ''; }
+  $('#mEl').textContent = fmt(S.elapsed);
+  const g = inWorkout() && segAt(S.wTime);
+  $('#mInt').textContent = g ? fmt(g.start + g.dur - S.wTime) : '–';
+  $('#woName').innerHTML = '<b>' + (S.workout ? esc(S.workout.name) : 'Free ride') + '</b>' +
+    (inWorkout() ? ' · ' + fmt(S.workout.total - S.wTime) + ' left' : S.wDone ? ' · done' : '');
+  const segText = s => fmt(s.dur) + ' @ ' + (s.from === s.to ? s.from : s.from + '→' + s.to) + '% (' +
+    Math.round(S.ftp * s.from / 100 * S.intensity / 100) + (s.from === s.to ? '' : '→' + Math.round(S.ftp * s.to / 100 * S.intensity / 100)) + 'W)';
+  $('#curInt').textContent = g ? 'Now: ' + segText(g) : '';
+  const nxt = g && S.workout.segs[S.workout.segs.indexOf(g) + 1];
+  $('#nextInt').textContent = nxt ? 'Next: ' + segText(nxt) : '';
+  let msg = '';
+  if (!trainer) msg = 'Connect your Hammer (or try Demo)';
+  else if (!trainer.canControl) msg = 'Trainer not controllable — ERG unavailable';
+  else if (S.status === 'running' && S.idleSecs >= 3) msg = 'Paused — start pedalling';
+  else if (S.status === 'paused') msg = 'Paused';
+  else if (S.status === 'idle') msg = S.mode === 'erg' ? 'ERG engages when you press Start (Space)' : 'Press Start (Space)';
+  $('#msg').textContent = msg;
+  $('#adjVal').textContent = S.mode === 'sim' ? S.slope.toFixed(1) + '% grade' : inWorkout() ? S.intensity + '%' : S.freeW + ' W';
+  drawChart();
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function fitCanvas(c) {
+  const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return [ctx, W, H];
+}
+function drawProfile(ctx, w, X, Y, H, alpha, intensity = 100) {
+  for (const g of w.segs) {
+    const a = g.from * intensity / 100, b = g.to * intensity / 100;
+    ctx.fillStyle = zoneColor(Math.max(a, b));
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.moveTo(X(g.start), H); ctx.lineTo(X(g.start), Y(a)); ctx.lineTo(X(g.start + g.dur), Y(b)); ctx.lineTo(X(g.start + g.dur), H); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawChart() {
+  const [ctx, W, H] = fitCanvas($('#chart'));
+  const padL = 44, padB = 22, plotH = H - padB, plotW = W - padL;
+  const wv = inWorkout();
+  let x0, x1;
+  if (wv) { x0 = 0; x1 = S.workout.total; }
+  else { x1 = Math.max(S.elapsed, 1200); x0 = x1 - 1200; }
+  const pts = S.samples.filter(s => wv ? s.w != null : s.t >= x0);
+  let maxPct = 160;
+  if (wv) for (const g of S.workout.segs) maxPct = Math.max(maxPct, Math.max(g.from, g.to) * S.intensity / 100 + 10);
+  for (const s of pts) maxPct = Math.max(maxPct, s.p / S.ftp * 100 + 5);
+  const X = t => padL + (t - x0) / (x1 - x0) * plotW;
+  const Y = pct => plotH - pct / maxPct * plotH;
+  // FTP grid
+  ctx.font = '11px -apple-system,sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const pct of [50, 75, 100, 125, 150]) {
+    if (pct > maxPct) break;
+    ctx.strokeStyle = pct === 100 ? '#4a5260' : '#232933'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, Y(pct)); ctx.lineTo(W, Y(pct)); ctx.stroke();
+    ctx.fillStyle = '#8b95a4'; ctx.fillText(Math.round(S.ftp * pct / 100), padL - 6, Y(pct));
+  }
+  // time axis
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const span = x1 - x0, step = span > 5400 ? 1200 : span > 2400 ? 600 : 300;
+  for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) ctx.fillText(fmt(t).replace(/:00$/, 'm').replace(/^(\d+)m$/, '$1m'), X(t), plotH + 5);
+  ctx.save(); ctx.beginPath(); ctx.rect(padL, 0, plotW, plotH); ctx.clip();
+  if (wv) drawProfile(ctx, S.workout, X, Y, plotH, 0.5, S.intensity);
+  else {
+    ctx.strokeStyle = '#f5c51888'; ctx.lineWidth = 2; ctx.beginPath(); let first = true;
+    for (const s of pts) if (s.tgt != null) { const y = Y(s.tgt / S.ftp * 100); first ? ctx.moveTo(X(s.t), y) : ctx.lineTo(X(s.t), y); first = false; } else first = true;
+    ctx.stroke();
+  }
+  // heart rate (0-200 bpm, full height)
+  ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 1.5; ctx.beginPath(); let started = false;
+  for (const s of pts) if (s.hr) { const x = X(wv ? s.w : s.t), y = plotH - s.hr / 200 * plotH; started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true; }
+  ctx.stroke();
+  // power (3s smoothed)
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath();
+  let prev = null;
+  pts.forEach((s, i) => {
+    const win = pts.slice(Math.max(0, i - 2), i + 1), p = win.reduce((a, x) => a + x.p, 0) / win.length;
+    const x = X(wv ? s.w : s.t), y = Y(p / S.ftp * 100);
+    const xp = prev == null ? null : (wv ? prev.w : prev.t), cur = wv ? s.w : s.t;
+    (prev && cur - xp <= 2) ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    prev = s;
+  });
+  ctx.stroke();
+  // cursor
+  const now = wv ? S.wTime : S.elapsed;
+  ctx.strokeStyle = '#ff5a1f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(now), 0); ctx.lineTo(X(now), plotH); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- Library ----------
+function allWorkouts() { return [...BUILTIN, ...store.get('custom', []).map(w => ({ ...w, custom: true }))]; }
+function miniProfile(c, w) {
+  const [ctx, W, H] = fitCanvas(c);
+  const max = Math.max(130, ...w.segs.map(g => Math.max(g.from, g.to)));
+  drawProfile(ctx, w, t => t / w.total * W, p => H - p / max * H, H, 0.9);
+}
+function renderLib() {
+  const box = $('#lib'); box.innerHTML = '';
+  allWorkouts().forEach(def => {
+    let w; try { w = parseWorkout(def.text); } catch { return; }
+    const st = workoutStats(w);
+    const el = document.createElement('div');
+    el.className = 'wo' + (S.workout?.name === def.name ? ' sel' : '');
+    el.innerHTML = `<div class="t"><span>${esc(def.name)}</span><span>${def.ramp ? '~20m' : fmt(w.total)}</span></div>
+      <div class="s">${def.ramp ? 'Ride until you can\'t hold the target — sets FTP' : 'TSS ' + st.tss + ' · IF ' + st.if.toFixed(2)}
+      ${def.custom ? '<button class="del" title="Delete">✕</button>' : ''}</div><canvas></canvas>`;
+    el.onclick = e => {
+      if (e.target.classList.contains('del')) {
+        store.set('custom', store.get('custom', []).filter(x => x.name !== def.name)); renderLib(); return;
+      }
+      if (S.status !== 'idle') { toast('End the current ride first'); return; }
+      if (S.workout?.name === def.name) S.workout = null;
+      else S.workout = { name: def.name, ramp: !!def.ramp, ...w };
+      S.wDone = false; S.wTime = 0; renderLib(); renderAll();
+    };
+    box.appendChild(el);
+    requestAnimationFrame(() => miniProfile(el.querySelector('canvas'), w));
+  });
+}
+function renderBuilderPreview() {
+  const txt = $('#bText').value;
+  const c = $('#bPrev');
+  try {
+    const w = parseWorkout(txt), st = workoutStats(w);
+    miniProfile(c, w);
+    $('#bInfo').textContent = fmt(w.total) + ' · TSS ' + st.tss + ' · IF ' + st.if.toFixed(2) + ' · ' + w.segs.length + ' segments';
+    $('#bInfo').style.color = '';
+  } catch (e) {
+    fitCanvas(c); $('#bInfo').textContent = txt.trim() ? e.message : ''; $('#bInfo').style.color = 'var(--bad)';
+  }
+}
+$('#bText').oninput = renderBuilderPreview;
+$('#bSave').onclick = () => {
+  const name = $('#bName').value.trim(), text = $('#bText').value;
+  if (!name) return toast('Give it a name');
+  try { parseWorkout(text); } catch (e) { return toast(e.message); }
+  if (BUILTIN.some(b => b.name === name)) return toast('That name is taken by a built-in workout');
+  const list = store.get('custom', []).filter(x => x.name !== name); list.push({ name, text });
+  store.set('custom', list); renderLib(); toast('Saved "' + name + '"');
+  document.querySelector('[data-tab=lib]').click();
+};
+
+// ---------- Summary / export ----------
+function rideStats(samples) {
+  const n = samples.length, ps = samples.map(s => s.p);
+  const avg = ps.reduce((a, b) => a + b, 0) / n;
+  let np = avg;
+  if (n >= 30) {
+    let sum = 0, acc = 0, cnt = 0;
+    for (let i = 0; i < n; i++) { sum += ps[i]; if (i >= 30) sum -= ps[i - 30]; if (i >= 29) { acc += (sum / 30) ** 4; cnt++; } }
+    np = (acc / cnt) ** 0.25;
+  }
+  const IF = np / S.ftp, hrs = samples.filter(s => s.hr).map(s => s.hr);
+  let best60 = 0;
+  for (let i = 0, sum = 0; i < n; i++) { sum += ps[i]; if (i >= 60) sum -= ps[i - 60]; if (i >= 59) best60 = Math.max(best60, sum / 60); }
+  return {
+    dur: n, avg, np, IF, tss: n * np * IF / (S.ftp * 3600) * 100, kj: ps.reduce((a, b) => a + b, 0) / 1000,
+    max: Math.max(...ps), hr: hrs.length ? hrs.reduce((a, b) => a + b, 0) / hrs.length : 0,
+    cad: samples.reduce((a, s) => a + s.c, 0) / n, best60,
+  };
+}
+let lastRide = null;
+function showSummary() {
+  const st = rideStats(S.samples);
+  lastRide = { name: S.workout?.name || 'Free ride', samples: S.samples.slice(), stats: st, date: S.samples[0].ts };
+  const hist = store.get('history', []);
+  hist.unshift({ name: lastRide.name, date: lastRide.date, dur: st.dur, avg: Math.round(st.avg), np: Math.round(st.np), tss: Math.round(st.tss), ftp: S.ftp });
+  store.set('history', hist.slice(0, 200)); renderHist();
+  $('#sumTitle').textContent = lastRide.name;
+  const cells = [['Time', fmt(st.dur)], ['Avg power', Math.round(st.avg) + ' W'], ['Norm. power', Math.round(st.np) + ' W'],
+    ['TSS', Math.round(st.tss)], ['IF', st.IF.toFixed(2)], ['Work', Math.round(st.kj) + ' kJ'],
+    ['Max power', Math.round(st.max) + ' W'], ['Avg HR', st.hr ? Math.round(st.hr) + ' bpm' : '–'], ['Avg cadence', Math.round(st.cad) + ' rpm']];
+  $('#sumStats').innerHTML = cells.map(([l, v]) => `<div><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+  const ftpBox = $('#sumFtp'); ftpBox.innerHTML = '';
+  if (S.workout?.ramp && st.best60 > 0) {
+    const est = Math.round(st.best60 * 0.75);
+    ftpBox.innerHTML = `<p>Best 1-min power <b>${Math.round(st.best60)} W</b> → estimated FTP <b>${est} W</b></p>`;
+    const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Set FTP to ' + est + ' W';
+    b.onclick = () => { setFtp(est); b.disabled = true; b.textContent = 'FTP updated'; };
+    ftpBox.appendChild(b);
+  }
+  $('#sumModal').classList.add('on');
+}
+function toTcx(ride) {
+  const iso = ms => new Date(ms).toISOString();
+  let dist = 0;
+  const pts = ride.samples.map(s => {
+    dist += (s.spd || 0) / 3.6;
+    return `<Trackpoint><Time>${iso(s.ts)}</Time><DistanceMeters>${dist.toFixed(1)}</DistanceMeters>` +
+      (s.hr ? `<HeartRateBpm><Value>${Math.round(s.hr)}</Value></HeartRateBpm>` : '') +
+      `<Cadence>${clamp(Math.round(s.c), 0, 254)}</Cadence><Extensions><ns3:TPX><ns3:Speed>${((s.spd || 0) / 3.6).toFixed(2)}</ns3:Speed><ns3:Watts>${Math.round(s.p)}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`;
+  }).join('\n');
+  const st = ride.stats;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+<Activities><Activity Sport="Biking"><Id>${iso(ride.date)}</Id>
+<Lap StartTime="${iso(ride.date)}"><TotalTimeSeconds>${st.dur}</TotalTimeSeconds><DistanceMeters>${dist.toFixed(1)}</DistanceMeters><Calories>${Math.round(st.kj)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod>
+<Track>
+${pts}
+</Track></Lap><Notes>${esc(ride.name)}</Notes></Activity></Activities></TrainingCenterDatabase>`;
+}
+$('#sumTcx').onclick = () => {
+  if (!lastRide) return;
+  const blob = new Blob([toTcx(lastRide)], { type: 'application/vnd.garmin.tcx+xml' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = new Date(lastRide.date).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '_' + lastRide.name.replace(/[^\w]+/g, '_') + '.tcx';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('#sumClose').onclick = () => $('#sumModal').classList.remove('on');
+function renderHist() {
+  const h = store.get('history', []);
+  $('#hist').innerHTML = h.length ? h.map(r => `<div class="hist"><b>${esc(r.name)}</b> <span class="s">${new Date(r.date).toLocaleDateString()}</span><br>
+    <span class="s">${fmt(r.dur)} · ${r.avg} W avg · NP ${r.np} · TSS ${r.tss}</span></div>`).join('') : '<p class="help">No rides yet.</p>';
+}
+
+// ---------- Controls ----------
+function setFtp(v) { S.ftp = clamp(Math.round(v) || 200, 50, 600); store.set('ftp', S.ftp); $('#ftp').value = S.ftp; pushTarget(); renderAll(); }
+$('#ftp').value = S.ftp;
+$('#ftp').onchange = e => setFtp(+e.target.value);
+function syncButtons() {
+  $('#startBtn').textContent = S.status === 'running' ? 'Pause' : S.status === 'paused' ? 'Resume' : 'Start';
+  $('#endBtn').disabled = S.status === 'idle';
+  $('#skipBtn').disabled = S.status === 'idle' || !inWorkout();
+  $('#ergBtn').classList.toggle('on', S.mode === 'erg'); $('#simBtn').classList.toggle('on', S.mode === 'sim');
+}
+$('#startBtn').onclick = () => S.status === 'running' ? pauseRide() : startRide();
+$('#endBtn').onclick = () => { if (confirm('End this ride?')) endRide(); };
+$('#skipBtn').onclick = skipInterval;
+function setMode(m) { S.mode = m; syncButtons(); pushTarget(); renderAll(); }
+$('#ergBtn').onclick = () => setMode('erg');
+$('#simBtn').onclick = () => setMode('sim');
+function adjust(dir, big) {
+  if (S.mode === 'sim') S.slope = clamp(Math.round((S.slope + dir * (big ? 2 : 0.5)) * 10) / 10, -10, 20);
+  else if (inWorkout()) S.intensity = clamp(S.intensity + dir * (big ? 5 : 1), 50, 150);
+  else { S.freeW = clamp(S.freeW + dir * (big ? 25 : 5), 0, 1500); store.set('freeW', S.freeW); }
+  pushTarget(); renderAll();
+}
+$('#minus').onclick = e => adjust(-1, e.shiftKey);
+$('#plus').onclick = e => adjust(1, e.shiftKey);
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  if (e.code === 'Space') { e.preventDefault(); $('#startBtn').click(); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); adjust(1, e.shiftKey); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); adjust(-1, e.shiftKey); }
+});
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.tab));
+  if (b.dataset.tab === 'build') renderBuilderPreview();
+});
+
+function trainerStatus(kind, text) {
+  $('#tDot').className = 'dot ' + (kind === 'ok' ? 'ok' : kind === 'wait' ? 'wait' : '');
+  $('#tBtn').textContent = text; renderAll();
+}
+async function connectTrainer(Kind) {
+  if (trainer) { trainer.disconnect(); trainer = null; S.lastKey = null; trainerStatus('bad', 'Connect trainer'); $('#demoBtn').classList.remove('on'); return; }
+  const t = new Kind(onTrainerData, trainerStatus);
+  try {
+    trainer = t; await t.connect(); S.lastKey = null; pushTarget();
+    if (Kind === DemoTrainer) $('#demoBtn').classList.add('on');
+  } catch (e) {
+    trainer = null; console.warn(e);
+    trainerStatus('bad', 'Connect trainer');
+    if (e.name !== 'NotFoundError') toast('Connection failed: ' + e.message, 5000);
+  }
+}
+$('#tBtn').onclick = () => navigator.bluetooth ? connectTrainer(BleTrainer) : toast('Web Bluetooth not supported here — use Chrome');
+$('#demoBtn').onclick = () => connectTrainer(DemoTrainer);
+$('#hBtn').onclick = async () => {
+  if (hrm) { hrm.disconnect(); hrm = null; $('#hDot').className = 'dot'; $('#hBtn').textContent = 'Connect HR'; return; }
+  if (!navigator.bluetooth) return toast('Web Bluetooth not supported here — use Chrome');
+  const h = new BleHr(onHr, (k, txt) => { $('#hDot').className = 'dot ' + (k === 'ok' ? 'ok' : k === 'wait' ? 'wait' : ''); $('#hBtn').textContent = txt; });
+  try { hrm = h; await h.connect(); } catch (e) { hrm = null; $('#hDot').className = 'dot'; $('#hBtn').textContent = 'Connect HR'; if (e.name !== 'NotFoundError') toast(e.message); }
+};
+$('#logCopy').onclick = () => navigator.clipboard.writeText(LOG.join('\n')).then(() => toast('Log copied'), () => toast('Copy failed'));
+$('#logTest').onclick = async () => {
+  if (!trainer?.canControl || !trainer._cmd) return toast('Connect your trainer first (not available in Demo)');
+  dbg('--- Manual ERG test: 150 W ---');
+  await trainer._cmd([0x00]); await trainer._cmd([0x07]); await trainer.setPower(150);
+  S.lastKey = null;
+  toast('Sent 150 W — pedal and see if resistance changes');
+};
+window.addEventListener('beforeunload', e => { if (S.status !== 'idle') { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('resize', () => drawChart());
+if (!navigator.bluetooth) $('#btwarn').style.display = 'block';
+setInterval(renderLive, 500);
+
+renderLib(); renderHist(); syncButtons(); renderAll();
+</script>
+</body>
+</html>
